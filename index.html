@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#23372f"><meta name="description" content="Explore direct sunlight and building shadows at a place, date and time.">
+<title>Sunfield · Shadow study</title>
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css?v=565b6c1b23"><link rel="stylesheet" href="room-study.css"><link rel="stylesheet" href="orientation.css"><link rel="stylesheet" href="layout.css">
+</head>
+<body>
+<header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 38 38"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="19" cy="19" r="6"/><path d="M19 3v7m0 18v7M3 19h7m18 0h7M7.7 7.7l5 5m12.6 12.6 5 5m0-22.6-5 5m-12.6 12.6-5 5"/></g></svg></span>Sunfield</div><nav class="study-modes" aria-label="Study feature"><button id="mode-sun" aria-pressed="true">Sunlight</button><button id="mode-rooms" aria-haspopup="dialog">Room light</button><button id="mode-orientation" aria-haspopup="dialog">Orientation</button><button id="layout-nav" aria-haspopup="dialog">Layouts</button><button id="mode-privacy" aria-pressed="false">Window privacy</button></nav><button id="guide" class="guide"><i data-icon="book"></i> Map guide</button></header>
+<main>
+<aside id="panel">
+<section class="location-section">
+<div class="section-heading"><h2>Study location</h2><i data-icon="pin"></i></div>
+<form id="search"><label class="searchbox"><i data-icon="search"></i><input id="query" aria-label="Search an address, place, or coordinates" placeholder="Address or coordinates" autocomplete="off" maxlength="220"><button type="submit" title="Search location" aria-label="Search location"><i data-icon="go"></i></button></label></form>
+<div id="results" hidden></div><div id="search-status" class="note" role="status"></div>
+<h1 id="place-name">House site</h1><div id="place-detail">500 m study radius</div>
+<div class="coords"><span id="latlon"></span><button id="locate" title="Use my device location" aria-label="Use my device location"><i data-icon="locate"></i></button></div>
+</section>
+<section class="sun-only"><div class="section-heading"><h2>Study date</h2><button class="text-btn" id="today">Today</button></div>
+<div class="datebox"><i data-icon="calendar"></i><input type="date" id="date" aria-label="Study date" min="1901-01-01" max="2099-12-31"></div></section>
+<section class="house-section"><div class="section-heading"><h2>House placement</h2><i data-icon="house"></i></div>
+<div class="house-desc">Three levels · 17′4″ living room</div><button id="mode-layout" class="plain-control" type="button">Compare house layouts</button>
+<button id="auto-place-house" class="plain-control" type="button">Find brightest nearby placement</button><p id="map-placement-status" class="note" role="status" hidden></p>
+<div class="house-actions"><button id="move-house"><i data-icon="move"></i> Move house</button><button id="reset-house" title="Restore original house position and orientation">Reset</button></div>
+<label class="rotation-label" for="heading">Front bearing <output id="bearing"></output></label>
+<input id="heading" type="range" min="0" max="359" value="0" step="1" aria-label="House front bearing in degrees clockwise from north">
+<button type="button" id="open-placement-record" class="plain-control">Save placement and view GPS corners</button><div class="house-position"><span id="house-coords"></span><button id="focus-house" title="Zoom to house" aria-label="Zoom to house"><i data-icon="search"></i></button></div></section>
+<section class="solar-section"><div class="solar-card">
+<div class="solar-heading"><h2>Sun position</h2><span id="solar-state">Daylight</span></div>
+<canvas id="sun-chart" role="img" aria-label="Solar elevation across the selected day"></canvas>
+<div class="metrics"><div><span>Elevation</span><strong id="elevation"></strong></div><div><span>Azimuth</span><strong id="azimuth"></strong></div></div>
+</div></section>
+<section class="layer-section"><div class="section-heading"><h2>Map layers</h2><i data-icon="layers"></i></div>
+<label class="layer"><i data-icon="layers"></i> Aerial imagery<input id="aerial" type="checkbox" checked><span class="switch"></span></label>
+<div id="survey-layers"><label class="layer" title="Elevated surfaces outside mapped building footprints"><i data-icon="tree"></i> Tree canopy<input id="trees" type="checkbox" checked><span class="switch"></span></label><label class="layer"><i data-icon="house"></i> Surveyed buildings<input id="buildings" type="checkbox" checked><span class="switch"></span></label></div>
+<label class="layer"><i data-icon="shade"></i> Cast shadows<input id="shadows" type="checkbox" checked><span class="switch"></span></label>
+<label class="layer"><i data-icon="sun"></i> Sun direction<input id="direction" type="checkbox" checked><span class="switch"></span></label>
+<label class="layer"><i data-icon="type"></i> Map labels<input id="labels" type="checkbox" checked><span class="switch"></span></label>
+</section>
+</aside>
+<div class="mapwrap">
+<div id="map" aria-label="Interactive shadow map. Click to place the study point. Use arrow keys to pan."></div><canvas id="map-paint" aria-hidden="true"></canvas>
+<canvas id="relief" hidden tabindex="0" aria-label="3D site model. Drag to pan or choose Orbit to turn the view. Arrow keys follow the selected mode. Tap terrain to inspect."></canvas>
+<div id="house-handles" hidden>
+<button id="house-grip" type="button" title="Drag to move the house. Arrow keys move 1 m, Shift moves 10 m." aria-label="Move house in 3D. Drag or use arrow keys."><i data-icon="move" aria-hidden="true"></i>House</button>
+<button id="house-turn" type="button" role="slider" aria-label="Rotate house" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" title="Drag around the house to rotate. Arrow keys turn 1°, Shift turns 15°."><span aria-hidden="true">↻</span></button>
+</div>
+<div class="view-switch" role="group" aria-label="Map view"><button id="view-plan" aria-pressed="true">2D map</button><button id="view-relief" aria-pressed="false" disabled>3D site</button>
+<div id="camera-modes" role="group" aria-label="3D drag mode" hidden><button type="button" id="camera-pan" aria-pressed="true">Pan view</button><button type="button" id="camera-orbit" aria-pressed="false">Orbit</button></div></div>
+<div id="survey-error" role="status" hidden>3D survey could not load. <button id="retry-survey">Retry</button></div>
+<div class="pin-status privacy-pin"><span class="status-icon observer-dot">◎</span><div><span class="eyebrow">OBSERVER POINT</span><strong id="observer-status">No point placed</strong></div></div><div class="pin-status sun-only"><span class="status-icon"><i id="status-icon" data-icon="sun"></i></span><div><span class="eyebrow">GROUND AT PIN</span><strong id="pin-light" role="status">Loading map…</strong><span id="pin-height"></span></div></div>
+<button id="mobile-settings" class="floating" aria-expanded="false" aria-controls="panel"><i data-icon="sliders"></i> Settings</button>
+<div class="map-controls"><div class="compass" aria-label="North is up"><b>N</b><svg viewBox="0 0 24 34" aria-hidden="true"><path d="m12 1 7 26-7-5Z" fill="#2c4237"/><path d="M12 1 5 27l7-5Z" fill="#a6b29f"/></svg></div><div class="zoomset"><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button></div><button id="map-house-focus" title="Zoom to house" aria-label="Zoom to house model"><i data-icon="house"></i></button><button id="recenter" aria-label="Center map on study point" title="Center on study point"><i data-icon="crosshair"></i></button></div>
+<div id="map-error" role="status" hidden><span></span> <button id="retry">Retry</button></div><button id="cancel-move" hidden>Click to place house · Cancel</button>
+<div class="map-bottom"><div id="relief-tools" hidden><label for="tilt">Tilt <output id="tilt-read">34°</output></label><input type="range" min="12" max="85" value="34" id="tilt" aria-label="3D viewing angle above the horizon"><label for="height-scale">Height</label><select id="height-scale" aria-label="Vertical display scale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div><div class="map-meta"><div class="legend"><span class="swatch house"></span>House model <span class="swatch shade"></span>Cast shadow</div><span id="orbit-tip" hidden>Drag to pan the view</span><span id="scale"></span></div>
+<section id="privacy-card" hidden aria-label="Window privacy study">
+<div class="privacy-lead"><div><div class="eyebrow">WINDOW PRIVACY</div><h2 id="privacy-head">Place an observer</h2></div><button id="window-layout" class="plain-control">Edit windows</button></div>
+<p id="privacy-hint" role="status"></p>
+<div class="privacy-actions"><button id="observer-place" class="primary-control">Place observer</button><button id="window-report" class="plain-control" disabled>Compare views</button></div>
+</section>
+<section class="timeline"><div class="time-header"><div><div class="eyebrow">TIME OF DAY</div><div class="time-value"><span id="clock"></span><small id="zone"></small></div></div><div class="sun-events"><div><i data-icon="sunrise"></i><span>Sunrise <b id="rise"></b></span></div><div><i data-icon="sunset"></i><span>Sunset <b id="set"></b></span></div></div></div>
+<div class="play-row"><button id="play" title="Play day" aria-label="Play day"><i data-icon="play"></i></button><div class="track-area"><input id="time" type="range" min="0" max="1439" step="1" aria-label="Local time of day"><div id="ticks"></div></div></div></section>
+</div>
+<div class="attribution"><a href="https://data.ontario.ca/en/dataset/open-ontario-imagery" target="_blank" rel="noopener">Imagery © Ontario</a> · <a href="https://data.ontario.ca/dataset/ontario-digital-surface-model-lidar-derived" target="_blank" rel="noopener">Ontario lidar</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OSM</a></div>
+</div></main>
+<dialog id="sight-report" class="privacy-dialog"><div class="dialog-heading"><h2>Views toward your house</h2><button class="dialog-x" data-close="sight-report" aria-label="Close viewpoint comparison">×</button></div>
+<p id="sight-summary"></p><button id="sight-room-link" type="button" class="plain-control">See into rooms</button><div id="sight-matrix" class="matrix-scroll"></div>
+<section class="sight-preview" id="sight-preview-wrap"><div class="preview-heading"><h3 id="sight-title"></h3><span id="sight-result"></span></div><canvas id="eye-view" role="img" aria-label="Simulated eye-level view from the selected observer height toward the selected window"></canvas><p id="sight-caption"></p><p id="sight-explain"></p></section>
+<details id="height-settings"><summary>Observer eye heights</summary><form id="eye-heights-form"><p>Set three heights in metres above the ground at the observer point.</p><div id="height-inputs"></div><button type="submit" class="plain-control">Apply heights</button></form></details>
+<p id="origin-assumption"></p><p class="model-note">The preview zooms toward the selected window. Its gold frame appears wherever the modeled opening is visible. Results use nine samples per window and the active canopy and building layers.</p>
+</dialog>
+<dialog id="window-editor" class="privacy-dialog"><div class="dialog-heading"><h2>House windows</h2><button class="dialog-x" data-close="window-editor" aria-label="Close window editor">×</button></div>
+<p>Opening widths and offsets follow the traced walls. The sill is measured from its own finished floor. Changes update the house mesh, daylight and privacy studies.</p>
+<form id="window-form"><div id="window-rows"></div><p id="window-validation" role="alert"></p><div class="edit-actions"><button type="button" id="add-window" class="plain-control">Add window</button><button type="submit" class="primary-control">Save windows</button></div></form>
+</dialog>
+<dialog id="orientation-study" aria-labelledby="orient-title">
+<div class="orient-top"><div><h2 id="orient-title">Orientation study</h2><p id="orient-site"></p></div><button type="button" id="orient-close" aria-label="Close orientation study">×</button></div>
+<form id="orient-form" class="orient-controls">
+<label>Study date<input type="date" id="orient-date" min="1901-01-01" max="2099-12-31" required></label>
+<label>Test bearing (° true)<input id="orient-bearing" type="number" min="0" max="359" step="1" required></label>
+<label>Compare<select id="orient-range"><option value="all">Full circle · every 15°</option><option value="one">Test &amp; current bearing</option></select></label>
+<button class="primary-control" id="orient-run" type="submit">Compare bearings</button>
+</form>
+<p id="orient-status" role="status"></p><progress id="orient-progress" aria-label="Rotation comparison progress" hidden></progress>
+<div id="orient-output" hidden>
+<div class="orient-pick"><div><small id="orient-recommend-label">Best tested bearing</small><h3 id="orient-winner"></h3><p id="orient-change"></p></div>
+<label>Inspect bearing<select id="orient-inspect"></select></label></div>
+<div class="orient-metrics"><div><span>Whole-house daylight</span><strong id="orient-energy"></strong><small>kWh across interior workplanes</small></div><div><span>Room-use fit</span><strong id="orient-fit"></strong><small>during occupied daylight hours</small></div><div><span>Best room-use time</span><strong id="orient-best-time"></strong><small id="orient-peak"></small></div></div>
+<div class="orient-section"><h3>Light through the day</h3><div id="orient-chart" role="img" aria-label="Hourly indoor daylight"></div><div id="orient-hours"></div></div>
+<div class="orient-section"><h3>Room comparison</h3><p id="orient-table-note"></p><div class="orient-scroll"><table><thead><tr><th scope="col">Room</th><th scope="col">Direct</th><th scope="col">Indirect</th><th scope="col">Fit</th><th scope="col">Fit change</th><th scope="col">Best time</th></tr></thead><tbody id="orient-rooms"></tbody></table></div></div>
+<button id="orient-apply" type="button" class="primary-control">Use inspected bearing on map</button>
+</div>
+<details id="orient-preferences"><summary>Room functions and priorities</summary>
+<label class="orient-blend">Weight given to total daylight <output id="orient-share-label"></output><input type="range" min="0" max="100" step="5" value="25" id="orient-share"></label>
+<p>The remaining weight goes to room-use fit. Change a room’s function to change its preferred hours and tolerance for direct sun.</p><div id="orient-roles"></div></details>
+<details><summary>How the estimate works</summary>
+<p>The model traces hourly clear-sky sun, diffuse sky and one reflection at up to 24 points per room, 76 cm above the floor. Each orientation uses its rotated footprint, glazing, roof, interior doors and enabled site layers. Daily totals cover the rooms of the main house.</p>
+<p>Whole-house daylight sums direct and indirect solar energy across the interior workplanes. The ranking scales this energy against the brightest bearing tested. Room fit rewards daylight up to a chosen target and discounts direct sun according to room function. Media rooms favor low light. The room score averages occupied daylight hours, then combines rooms using their priority weights.</p>
+<p>Peak light is the brightest modeled hour. Best room-use time is the sampled daylight hour with the highest fit across rooms in use. Times shown are midpoints of local-hour intervals. Targets are editable planning preferences through the function presets. Results depend on estimated glazing and finishes, the sampled points, and the bearings tested.</p><div class="orient-scroll"><table><thead><tr><th>Function</th><th>Local hours</th><th>Target W/m²</th><th>Direct penalty</th><th>Weight</th></tr></thead><tbody id="orient-profile-table"></tbody></table></div></details>
+</dialog>
+<dialog id="placement-record-dialog" class="layout-dialog" aria-labelledby="record-title">
+<div class="dialog-heading"><h2 id="record-title">House placement record</h2><button type="button" id="record-close" class="dialog-x" aria-label="Close placement record">×</button></div>
+<div class="layout-content"><p id="record-status" role="status"></p>
+<div id="record-data"><p>Front bearing <strong id="record-heading"></strong><br>House pin <span id="record-center"></span></p>
+<div class="layout-table"><table><thead><tr><th>Main corner</th><th>GPS latitude, longitude</th></tr></thead><tbody id="record-corners"></tbody></table></div>
+<p id="record-definition" class="note">Left and right are as seen from the circular drive facing the front door. Corners follow the main exterior wall lines, extended at the front study bay and rear turret. Porches, the conservatory and roof overhangs are excluded. Coordinates are model estimates.</p></div>
+<button type="button" class="primary-control" id="record-export">Download placement</button>
+<button type="button" class="plain-control" id="record-save">Save current map placement</button>
+</div></dialog>
+<dialog id="layout-dialog" class="layout-dialog" aria-labelledby="layout-title">
+<div class="dialog-heading"><div><h2 id="layout-title">House layout study</h2><p id="layout-location"></p></div><button class="dialog-x" type="button" id="layout-close" aria-label="Close house layout study">×</button></div>
+<div class="layout-content">
+<div class="layout-drawing"><svg id="layout-plan" viewBox="-18 -13 36 36" role="img" aria-label="Main-floor layout with the drive at the bottom"></svg><div><b id="layout-preview-title">Proposed main floor</b><small id="layout-area"></small><small>Drive side at bottom · three garage doors face the circular drive</small></div></div>
+<form id="layout-form" class="layout-inputs">
+<label>Road frontage<select id="layout-road"><option>Aberdeen Road West</option><option>Duval Road</option></select></label><label>Study date<input id="layout-date" type="date" min="1901-01-01" max="2099-12-31" required></label>
+<label>Conservatory<select id="layout-glass"></select></label><label>Porch and gazebo<select id="layout-porch"></select></label>
+<label>Tower to adjust<select id="layout-target"></select></label><label>Tower depth<select id="layout-tower"></select></label>
+<label>Rank layouts by<select id="layout-rank"><option value="light">Total indoor daylight</option><option value="fit">Room priorities and daylight</option></select></label>
+<button class="primary-control" type="submit">Compare layouts and placements</button></form>
+<p id="layout-status" role="status"></p><progress id="layout-progress" aria-label="Layout comparison progress" hidden></progress>
+<div id="layout-output" hidden><h3 id="layout-best"></h3><p id="layout-bearing"></p>
+<label class="layout-result-label">Inspect a tested layout<select id="layout-choice"></select></label>
+<p id="layout-placement"></p><p id="layout-metrics"></p><div class="layout-table"><table><thead><tr><th>Room</th><th>Direct</th><th>Indirect</th><th>Change*</th></tr></thead><tbody id="layout-rooms"></tbody></table></div>
+<p class="note">Daily light in Wh/m². *Change from the original tower layout without a conservatory, at the same position and bearing.</p>
+<button id="layout-apply" class="primary-control" type="button">Apply layout to map</button> <button id="layout-apply-room" class="plain-control" type="button">Apply and see room light</button></div>
+<details><summary>How the layouts are tested</summary><p>For each layout and heading, the study tests the proposed pin and nearby positions on a 2 m grid within 4 m, inside the study area. It chooses the position with the most total direct and indirect daylight for the selected clear-sky day. Equal results favor the nearest position. Dragging the house sets a new proposed pin. Road-facing follows the closest point on the selected mapped centerline. Two more headings turn 15° and 30° toward due east. The drive-side study bay and the octagonal sitting room can be tested separately.</p>
+<p>The study varies one feature at a time around your selections and also tests the compact layout. Total indoor daylight includes the conservatory. Choose room priorities to rank layouts with your Orientation settings. Average light per square metre and room-use fit are calculated for the original rooms. The new conservatory has its own reading. Each comparison keeps the selected patio and gazebo location and the detached garage.</p>
+<p>The conservatory is about 22 m², with glazed walls and an opaque roof. Wall heights are 3.05 m or 2.40 m. The set-back design has a 1.8 m open walkway from the existing side door. The garden and drive options keep an open porch at the living-room door. The original roofed patio and gazebo sit beside the living room. Gazebo radius is 2.4 m. The garage footprint is estimated at 8.6 × 5.2 m, with a 3.95 m roof ridge. Tower dimensions are schematic and exclude wall thickness and furniture.</p></details>
+</div></dialog>
+<dialog id="room-study">
+<div class="dialog-heading"><div><small>HOUSE STUDY</small><h2>Room daylight</h2></div><button type="button" class="dialog-x" data-close="room-study" aria-label="Close room daylight">×</button></div>
+<div class="room-toolbar">
+<label>Floor<select id="room-floor"><option value="MAIN">Main floor</option><option value="UPPER">Upstairs</option><option value="BASE">Basement</option></select></label>
+<label>Room<select id="room-choice"></select></label>
+<label>View<select id="room-camera"><option value="plan">Floor plan</option><option value="cut">3D cutaway</option></select></label>
+<label>Light layer<select id="room-layer"><option value="total">Total daylight</option><option value="direct">Direct sun</option><option value="indirect">Indirect light</option><option value="shadow">Direct shadow</option><option value="sight">Neighbor sightlines</option></select></label></div>
+<label id="room-eye-row" hidden>Observer eye height <select id="room-eye"></select></label><div class="room-stage"><canvas id="room-canvas" aria-label="Room daylight heatmap. Tap a room to inspect it."></canvas><button id="room-fit" type="button" class="plain-control">Zoom to room</button></div>
+<div class="room-key"><span id="room-legend"></span><span id="room-progress" role="status"></span></div>
+<p id="room-visible" hidden></p><div class="room-reading"><h3 id="room-name"></h3><div><span>Direct sun</span><strong id="room-direct">—</strong></div><div><span>Indirect light</span><strong id="room-indirect">—</strong></div><div><span>Area in shadow</span><strong id="room-shadow">—</strong></div></div>
+<div class="room-time"><label>Study date<input type="date" id="room-date" min="1901-01-01" max="2099-12-31"></label><label>Local time <output id="room-clock"></output><input type="range" id="room-time" aria-label="Room daylight local time" min="0" step="1"></label></div>
+<details class="room-notes"><summary>Simulation settings and assumptions</summary>
+<label>Interior doors <select id="room-doors"><option value="open">Open</option><option value="closed">Closed</option></select></label>
+<p>Values are estimated solar irradiance in W/m² on a horizontal plane 76 cm above each floor. The grid has 48 cm spacing. Direct sun uses five rays across the solar disk. Indirect light uses 48 hemisphere directions per point, sky through glass and one diffuse reflection, including light passing through open doors. The heatmap uses the same walls and roof as the privacy study.</p>
+<p>Clear skies are assumed. The outdoor estimate uses <a href="https://pvlib-python.readthedocs.io/en/stable/_modules/pvlib/clearsky.html" target="_blank" rel="noopener">Haurwitz</a> with an <a href="https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.irradiance.erbs.html" target="_blank" rel="noopener">Erbs diffuse fraction</a>. Glass transmits 68%. Matte interior partitions reflect 62%, floors 32%. Distant ground and obstructions use approximate reflected light. The neighbor layer traces from the selected eye height to the same plane through glass and open doorways. Fine differences in indirect light depend on ray sampling, glazing and actual finishes.</p>
+<p>Living room width is 17′4″. Clear ceilings are 8′ in the basement, 10′ on the main floor and 9′ upstairs. Living-room glazing is estimated at 1′ to 8′6″ above the floor. Other sill heights, roof slopes, stairs and door details are estimated. The Layout study controls the conservatory, outdoor roofs and tower depth. The conservatory model assumes clear glazing, a solid roof and no interior planting. The basement has no exterior windows. The site model assumes clearance within the proposed footprint. Curtains, furniture and electric lights are omitted.</p><p id="room-site-note"></p></details>
+</dialog><dialog id="help"><div class="dialog-heading"><h2>Map guide</h2><button id="close-help" aria-label="Close guide">×</button></div><dl>
+<dt>Explore your site</dt><dd>The dashed circle marks a 500 m study radius. Click the map to sample direct sunlight at ground level. Use the crosshair to see the whole study again.</dd>
+<dt>Explore the 3D survey</dt><dd>Pan view lets you drag the scene with one finger or a mouse, even when you start on the roof. Choose Orbit to turn and tilt the view by dragging the terrain. Arrow keys follow the selected camera mode. Shift-drag on the map to pan in either mode. Double-click a spot to zoom there. Height enlarges the vertical scale on screen. All shadow calculations use true heights.</dd>
+<dt>Position the house</dt><dd>In 3D, drag the House label to move the house. In Orbit mode you can also drag the house itself. Drag the round rotation handle around the house to change which way its front faces. The line points toward the front. You can also focus either handle and use the arrow keys. In 2D, drag the house marker, or choose Move house and click inside the study circle. Front bearing rotates the house clockwise from true north. Its position and bearing are saved in this browser. Reset returns it to the study center.</dd>
+<dt>Follow the sunlight</dt><dd>Choose a date, drag the timeline, or press play. Times follow the pin’s local time zone. The amber sun marks the direction to look toward the sun.</dd>
+<dt>Read the shadows</dt><dd>At the original site, the model checks up to 500 m toward the sun for intervening terrain, raised surfaces and the proposed house. Click the terrain or a treetop to sample the ground beneath that point. The pin reports ground elevation and the height of the enabled surface above it. Aerial photos retain shadows from the flight. Switch off aerial imagery for a material-colored view.</dd>
+<dd>The Eastern Ontario lidar survey at the house point was acquired in 2021. The map samples bare ground and upper surfaces on a 2 m grid. The 3D view smooths the terrain and canopy between samples and drapes an aerial photo with 21 cm pixel spacing over the site. Shadow edges blend across nearby samples. The sunlight pin and window sightlines use the measured heights. Growth, clearing and construction since the flight can change today’s shadows. Microsoft building footprints identify likely roofs. Other raised surfaces are grouped with tree canopy. The model treats these surfaces as opaque, so gaps between branches, seasonal leaf loss and light through windows need more detail.</dd>
+<dt>Check window privacy</dt><dd>Open Window privacy, review the blueprint windows, and place the observer at a neighboring house-facing opening. Compare the same point at three heights. Each sightline checks the outward face of the window and the enabled survey layers. The 2 m lidar grid treats canopy as opaque. The model also checks obstructions from the proposed house itself. Blinds and small fences can change the result.</dd>
+<dt>Map coverage</dt><dd>The supplied site includes offline imagery, lidar and footprints inside a 500 m radius. Other locations use the 2D map with estimated building heights. The dashed study boundary is an analysis extent.</dd>
+<dt>Sources</dt><dd>Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario">Open Government Licence – Ontario</a>. Site heights from the Ontario <a href="https://data.ontario.ca/dataset/ontario-digital-terrain-model-lidar-derived">lidar terrain model</a> and <a href="https://data.ontario.ca/dataset/ontario-digital-surface-model-lidar-derived">surface model</a>. Building outlines from <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a> (<a href="assets/footprints-LICENSE.txt">CDLA Permissive 2.0</a>). Surrounding elevations from <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles and contributors</a>. Map features from OpenStreetMap via OpenFreeMap and OpenMapTiles.</dd>
+</dl></dialog>
+<script src="assets/leaflet.js"></script><script src="assets/tz.js"></script><script src="solar.js"></script><script src="tiles.js"></script><script src="elevation-data.js"></script><script src="aerial-data.js"></script><script src="terrain.js"></script><script src="survey-data.js"></script><script src="ortho-data.js"></script><script src="ortho.js"></script><script src="surface.js"></script><script src="blueprint.js"></script><script src="layout-plan.js"></script><script src="house-model.js"></script><script src="house-render.js"></script><script src="daylight.js"></script><script src="survey.js"></script><script src="house-controls.js"></script><script src="relief.js?v=25f4d20da0"></script><script src="map.js?v=3dc8262624"></script><script src="sightlines.js"></script><script src="eye-view.js"></script><script src="privacy.js"></script><script src="app.js"></script><script src="room-view.js"></script><script src="orientation-engine.js"></script><script src="orientation.js"></script><script src="layout-study.js"></script><script src="placement-record.js"></script>
+</body></html>
