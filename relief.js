@@ -20,16 +20,18 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
     }
     schedule();
   }
-  function focusEstate(detail=false){
+  function focusEstate(view='estate'){
+    const detail=view==='fields',paddock=view==='paddock';
     const w=canvas.parentElement.clientWidth||640,h=canvas.parentElement.clientHeight||600;
     tilt=detail?48:64;
     const [ux,uy]=EstatePlan.world([1,0]);
     yaw=Math.atan2(uy,ux)/rad-(detail?16:0);
     const up=Math.sin(tilt*rad),baseScale=Math.min(w*.91/1000,h*.63/(up*1000+100));
     const usableHeight=h-Math.min(200,h*.25)-Math.min(135,h*.20);
-    const fitScale=detail?Math.min((w-45)/98,usableHeight/(112*up)):Math.min((w-52)/216,usableHeight/(480*up));
+    const span=detail?[102,120]:paddock?[83,225]:[216,480];
+    const fitScale=Math.min((w-48)/span[0],usableHeight/(span[1]*up));
     zoom=clamp(fitScale/baseScale,.65,160);
-    const [x,y]=EstatePlan.world(detail?[-17,18]:[37,17]);focus={x,y};schedule();
+    const [x,y]=EstatePlan.world(detail?[-18,14]:paddock?[-27,139]:[37,17]);focus={x,y};schedule();
   }
   function pointAt(e){
     if(!projection)return null;
@@ -120,6 +122,9 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
         if(k===0){
           texel[0]=r;texel[1]=g;texel[2]=b;
           if(EstatePlan.groundColor(x,y,texel))[r,g,b]=texel;
+        }
+        if(k===1&&rise>=2&&EstatePlan.insideSeptic(x,y)){
+          r=.50*r+104;g=.64*g+50;b=.64*b+14;
         }
         const diffuse=(sz-nx*sx-ny*sy)/Math.sqrt(1+nx*nx+ny*ny);
         const shade=state.shadows&&!night?survey.shadeAt(x,y):0;

@@ -163,6 +163,7 @@ el('play').onclick=()=>{
 };
 for(const id of ['aerial','trees','buildings','shadows','direction','labels'])el(id).onchange=()=>{state[id]=el(id).checked;studyMap.schedule();};
 el('heading').oninput=()=>{state.heading=Number(el('heading').value);showSite();studyMap.schedule();};el('heading').onchange=()=>recordHousePose();
+el('grazing-gate').onchange=e=>{EstatePlan.setGateOpen(e.target.checked);studyMap.schedule();};
 el('move-house').onclick=()=>{el('cancel-move').textContent='Click to place house · Cancel';setMoving(!moving);};
 el('cancel-move').onclick=()=>setMoving(false);
 el('reset-house').onclick=()=>{

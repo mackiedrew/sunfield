@@ -147,7 +147,7 @@ const SunfieldSurvey = (() => {
     if(sun.elevation>0){
       if(k>=2)light='Building footprint';
       else if(k===1)light='Canopy / surface shade';
-      else light=['Direct sun','Terrain shadow','Canopy / surface shadow','Building shadow','House shadow','Barn / stable shadow'][ray(x,y,ground[i])];
+      else light=['Direct sun','Terrain shadow','Canopy / surface shadow','Building shadow','House shadow','Outbuilding shadow'][ray(x,y,ground[i])];
     }
     return {light,elevation:ground[i],above,kind:k};
   }

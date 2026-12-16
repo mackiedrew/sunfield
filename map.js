@@ -239,6 +239,7 @@ function createStudyMap(state,hooks) {
     if(!state.sun)return;
     const atSite=survey.covers(state.center),hasSurvey=atSite&&survey.ready(),is3D=hasSurvey&&prefer3D;
     document.getElementById('estate-views').hidden=!atSite;
+    document.getElementById('septic-canopy-key').hidden=!hasSurvey;
     const show3D=document.getElementById('view-relief');
     document.getElementById('camera-modes').hidden=!is3D;
     show3D.disabled=!hasSurvey;show3D.title=atSite?'Orbit the lidar survey':'3D survey covers the original house site';
@@ -302,16 +303,18 @@ function createStudyMap(state,hooks) {
     if(both||reliefCanvas.hidden)map.setView(state.house,20,{animate:false});
     if(both||!reliefCanvas.hidden)relief.focusHouse(referenceView);
   }
-  function focusEstate(detail=false){
+  function focusEstate(view='estate'){
     const h=map.getSize().y;
     const fieldBounds=[...EstatePlan.septic,...EstatePlan.goats,...EstatePlan.footprint(EstatePlan.stable),[24,-20],[24,66]];
-    const corners=detail?fieldBounds.map(p=>survey.toLatLng(...EstatePlan.world(p))):EstateSurvey.boundary;
+    const localBounds=view==='paddock'?EstatePlan.horses:fieldBounds;
+    const corners=view==='estate'?EstateSurvey.boundary:localBounds.map(p=>survey.toLatLng(...EstatePlan.world(p)));
     map.fitBounds(L.latLngBounds(corners),{
       paddingTopLeft:[26,Math.min(145,h*.20)],paddingBottomRight:[26,Math.min(185,h*.25)],maxZoom:19,animate:false
     });
-    relief.focusEstate(detail);schedule();
+    relief.focusEstate(view);schedule();
   }
   document.getElementById('estate-focus').onclick=()=>focusEstate();
-  document.getElementById('fields-focus').onclick=()=>focusEstate(true);
+  document.getElementById('fields-focus').onclick=()=>focusEstate('fields');
+  document.getElementById('paddock-focus').onclick=()=>focusEstate('paddock');
   return {map,schedule,fit,zoomBy,focusHouse,focusEstate,moveMarker:()=>{marker.setLatLng(state.house);schedule();}};
 }

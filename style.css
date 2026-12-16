@@ -37,3 +37,6 @@ dialog.privacy-dialog{width:min(740px,94vw);max-height:min(88dvh,950px);overflow
 #house-turn:active{cursor:grabbing}
 
 .map-controls #estate-views button{font:600 11px/1 system-ui;letter-spacing:0;padding:0 3px}
+
+#septic-canopy-key:not([hidden]){display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#septic-canopy-key .swatch{background:#d79540;border-color:#835b29}
