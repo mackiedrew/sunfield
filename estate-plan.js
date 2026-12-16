@@ -9,10 +9,12 @@ const EstatePlan=(()=>{
   const plot=([x,y])=>[vy*x-vx*y,vx*x+vy*y];
   const boundary=parcel.map(plot),pond=EstateSurvey.pond.map(ll=>plot(local(ll)));
   const rectangle=(u,v,w,h)=>[[u,v],[u+w,v],[u+w,v+h],[u,v+h]];
-  const septic=rectangle(-45,-20,30,30),goats=rectangle(-45,10,30,25);
+  const septic=rectangle(-51,-36,30,30);
+  const goats=[[-46,-4],[-29,-4],[-28,9],[-27,20],[-23,29],[-22,35],[-46,35]];
   const horses=[[-54,38],[2.4,38],[2.4,247],[-59,250],[-56,145]];
-  // These site features use the original design position, even after the user moves the house.
-  const design=BlueprintHouse.pose({x:0,y:0},185);
+  // Registered against the clearing in the owner's 74-degree aerial view.
+  const housePlacement={point:[45.504540,-74.684608],heading:189};
+  const design=BlueprintHouse.pose(survey.toLocal(housePlacement.point),housePlacement.heading);
   const fromHouse=p=>plot(design.world(p));
   const center=fromHouse([0,19.4]),radius=7.8,driveWidth=4.2;
   // Project the drive to the surveyed road centreline beyond the parcel frontage.
@@ -20,14 +22,14 @@ const EstatePlan=(()=>{
   const roadEnd=roadA[1]+(roadB[1]-roadA[1])*(laneU-roadA[0])/(roadB[0]-roadA[0]);
   const entry=[[laneU,roadEnd],[laneU,40],[laneU,32],[center[0]+5.4,center[1]+6]];
   const rearLane=[[6.0,16.0],[8,13],[8.8,10],[10.5,8.8],[14.8,8.5],[16.8,6],[16.8,-6],
-    [13,-12],[7,-16],[0,-18],[-6,-26],[-8,-43],[-12,-59]].map(fromHouse);
+    [13,-12],[7,-16]].map(fromHouse).concat([[-14,-13],[-15,-29],[-16,-40],[-29.6,-52.4]]);
   const apron=rectangle(5.5,12,5.1,8.7).map(fromHouse);
   const barn={name:'Goat barn',u:-40,v:22,w:6,l:8,eave:2.65,ridge:4.2};
   const stable={name:'Horse stable',u:-5.5,v:53,w:8,l:14,eave:3.05,ridge:4.6};
   const buildings=[barn,stable];
   const gates=[
-    {area:goats,edge:0,offset:15,width:3.2},
-    {area:goats,edge:2,offset:15,width:3.2},
+    {area:goats,edge:0,offset:10,width:3.2},
+    {area:goats,edge:5,offset:8.5,width:3.2},
     {area:horses,edge:0,offset:23.5,width:3.6},
     {area:horses,edge:1,offset:15,width:4}
   ];
@@ -39,9 +41,9 @@ const EstatePlan=(()=>{
     for(let k=1;k<split.length;k++)runs.push({a:at(split[k-1]),b:at(split[k]),gate:k===2,h:area===goats?1.35:1.50});
   });
   const features=[
-    {name:'Proposed septic field · 30 × 30 m',p:[-30,-5],color:'#164f50',priority:0},
+    {name:'Proposed septic field · 30 × 30 m',p:[-36,-21],color:'#164f50',priority:0},
     {name:'Horse paddock',p:[-27,130],color:'#474735',priority:1},
-    {name:'Goat field',p:[-26,24],color:'#414c36',priority:2},
+    {name:'Goat field',p:[-38,8],color:'#414c36',priority:2},
     {name:'Goat barn',p:[barn.u,barn.v],color:'#633e36',height:barn.ridge,priority:3},
     {name:'Horse stable',p:[stable.u,stable.v],color:'#594631',height:stable.ridge,priority:3},
     {name:'Driveway',p:[laneU,177],color:'#4e483b',priority:4},
@@ -163,6 +165,6 @@ const EstatePlan=(()=>{
     }
     ctx.restore();drawLabels(ctx,project,1/mpp,w,h,showLabels);
   }
-  return {boundary,pond,septic,goats,horses,buildings,barn,stable,runs,world,plot,center,entry,rearLane,apron,
+  return {housePlacement,boundary,pond,septic,goats,horses,buildings,barn,stable,runs,world,plot,center,entry,rearLane,apron,
     groundColor,prepare,drawBoundary,drawLabels,paintPlan,footprint};
 })();

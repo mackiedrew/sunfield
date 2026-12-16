@@ -218,11 +218,11 @@
   if(location.hash==='#layouts')open();
   else if(['#estate','#fields'].includes(location.hash)&&SunfieldSurvey.covers(state.center))studyMap.focusEstate(location.hash==='#fields');
   else if(location.hash==='#house-placement'){
-    studyMap.focusHouse(true);
+    studyMap.focusHouse(true,SunfieldSurvey.covers(state.center));
     mapStatus('House placement · '+state.heading+'° true · '+coordinates(state.house));
   }
   else if(!location.hash&&SunfieldSurvey.covers(state.center)){
-    if(state.placementDone)studyMap.focusHouse(true);
+    if(state.placementDone)studyMap.focusHouse(true,true);
     else run(true);
   }
 })();

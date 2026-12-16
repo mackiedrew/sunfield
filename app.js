@@ -1,5 +1,8 @@
 const el=id=>document.getElementById(id);
-const HOME=[45.504562,-74.684399];
+const HOME=[SunfieldScan.lat,SunfieldScan.lon]; // Origin of the lidar and ortho grid.
+function defaultPlacement(center){
+  return SunfieldSurvey.covers(center)?EstatePlan.housePlacement:{point:center,heading:0};
+}
 const ICONS={
   book:'<path d="M3 4c3-1 6-1 9 2 3-3 6-3 9-2v14c-3-1-6-1-9 2-3-3-6-3-9-2zM12 6v14"/>',
   pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/>',
@@ -20,22 +23,28 @@ const ICONS={
 };
 function icon(node,name){node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[name]+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(n=>icon(n,n.dataset.icon));
-const state={center:[...HOME],house:[...HOME],probe:[HOME[0],HOME[1]+.00125],name:'House site',heading:0,trees:true,buildings:true,shadows:true,direction:true,labels:true,aerial:true,sun:null,zone:'America/Toronto',minute:810,date:null};
-let hasLayoutBearing=false;
-// A new visitor starts at the shared site pin with the road-facing bearing.
+const state={center:[...HOME],house:[...EstatePlan.housePlacement.point],probe:[HOME[0],HOME[1]+.00125],name:'House site',heading:EstatePlan.housePlacement.heading,trees:true,buildings:true,shadows:true,direction:true,labels:true,aerial:true,sun:null,zone:'America/Toronto',minute:810,date:null};
+let upgradedPlacement=false;
 state.placementDone=true;
 const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=85&&Math.abs(p[1])<=180;
-function remember(){try{localStorage.setItem('sunfield-study-v1',JSON.stringify({placementRevision:2,layoutBearingSet:true,placementAnchor:state.placementAnchor,placementDone:state.placementDone,center:state.center,house:state.house,probe:state.probe,heading:state.heading,date:state.date,minute:state.minute,name:state.name}));}catch{}}
+function remember(){try{localStorage.setItem('sunfield-study-v1',JSON.stringify({placementRevision:3,layoutBearingSet:true,placementAnchor:state.placementAnchor,placementDone:state.placementDone,center:state.center,house:state.house,probe:state.probe,heading:state.heading,date:state.date,minute:state.minute,name:state.name}));}catch{}}
 try{
   const saved=JSON.parse(localStorage.getItem('sunfield-study-v1'));
   if(saved&&validPoint(saved.center)&&validPoint(saved.house)&&validPoint(saved.probe)&&L.latLng(saved.center).distanceTo(saved.house)<=501){
-    hasLayoutBearing=!!saved.layoutBearingSet;
-    if(saved.placementRevision===2){
+    if(saved.placementRevision===2||saved.placementRevision===3){
       state.center=saved.center;state.house=saved.house;
       state.placementAnchor=validPoint(saved.placementAnchor)&&L.latLng(saved.center).distanceTo(saved.placementAnchor)<=501?saved.placementAnchor:[...state.house];
       state.placementDone=saved.placementDone===true;state.probe=saved.probe;state.name=String(saved.name||'Selected site').slice(0,120);
+      const bearingValid=Number.isInteger(saved.heading)&&saved.heading>=0&&saved.heading<360;
+      state.heading=bearingValid?saved.heading:defaultPlacement(state.center).heading;
+      const oldPreset=saved.placementRevision===2&&SunfieldSurvey.covers(saved.center)&&
+        L.latLng(saved.house).distanceTo(HOME)<.05&&(!bearingValid||saved.heading===185||!saved.layoutBearingSet);
+      if(oldPreset){
+        state.house=[...EstatePlan.housePlacement.point];state.heading=EstatePlan.housePlacement.heading;
+        state.placementAnchor=[...state.house];state.placementDone=true;
+      }
+      upgradedPlacement=saved.placementRevision===2;
     }else if(L.latLng(saved.center).distanceTo(HOME)<1){state.probe=saved.probe;}
-    if(Number.isInteger(saved.heading)&&saved.heading>=0&&saved.heading<360)state.heading=saved.heading;
     if(typeof saved.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(saved.date)&&saved.date>='1901-01-01'&&saved.date<='2099-12-31'&&Number.isFinite(Date.parse(saved.date+'T12:00:00Z')))state.date=saved.date;
     if(Number.isInteger(saved.minute)&&saved.minute>=0&&saved.minute<1500)state.minute=saved.minute;
   }
@@ -120,23 +129,17 @@ function showSite(){
 function closeSettings(){el('panel').classList.remove('open');el('mobile-settings').setAttribute('aria-expanded','false');}
 function setMoving(value){moving=value;if(value)privacyStudy?.cancelPlacement();el('cancel-move').hidden=!value;el('move-house').setAttribute('aria-pressed',String(value));if(value)closeSettings();studyMap?.schedule();}
 function stop(){clearInterval(playing);playing=0;icon(el('play').firstElementChild,'play');el('play').title='Play day';el('play').setAttribute('aria-label','Play day');}
-function siteHeading(point){
-  if(!SunfieldSurvey.covers(point))return 0;
-  const road=HouseLayouts.roadHeading(SunfieldSurvey.toLocal(point),HouseLayouts.frontage());
-  return HouseLayouts.towardEast(road.bearing,15);
-}
 function selectSite(point,name){
   if(!validPoint(point))return;
-  stop();setMoving(false);state.center=point;state.house=[...point];state.probe=[point[0],point[1]];state.heading=siteHeading(point);
-  state.placementAnchor=[...point];lastHousePoint=[...point];state.placementDone=false;el('map-placement-status').hidden=true;
+  if(L.latLng(point).distanceTo(EstatePlan.housePlacement.point)<.1)point=[...HOME];
+  const placement=defaultPlacement(point);
+  stop();setMoving(false);state.center=point;state.house=[...placement.point];state.heading=placement.heading;
+  state.placementAnchor=[...state.house];lastHousePoint=[...state.house];state.placementDone=SunfieldSurvey.covers(point);el('map-placement-status').hidden=true;
   const probeXY=L.CRS.EPSG3857.latLngToPoint(L.latLng(point),16).add([45,0]);const probe=L.CRS.EPSG3857.pointToLatLng(probeXY,16).wrap();state.probe=[probe.lat,probe.lng];
   state.name=name;state.zone=zoneAt(point);buildDay(810);showSite();refresh();studyMap.moveMarker();studyMap.fit();remember();
   el('query').value='';el('results').hidden=true;el('search-status').textContent='';closeSettings();
 }
-if(!hasLayoutBearing&&SunfieldSurvey.covers(state.center)){
-  state.heading=siteHeading(state.house);
-  remember();
-}
+if(upgradedPlacement)remember();
 buildDay();showSite();refresh();
 studyMap=createStudyMap(state,{
   click(point){
@@ -162,7 +165,12 @@ for(const id of ['aerial','trees','buildings','shadows','direction','labels'])el
 el('heading').oninput=()=>{state.heading=Number(el('heading').value);showSite();studyMap.schedule();};el('heading').onchange=()=>recordHousePose();
 el('move-house').onclick=()=>{el('cancel-move').textContent='Click to place house · Cancel';setMoving(!moving);};
 el('cancel-move').onclick=()=>setMoving(false);
-el('reset-house').onclick=()=>{setMoving(false);state.house=[...state.center];state.heading=siteHeading(state.house);state.placementAnchor=[...state.center];recordHousePose();};
+el('reset-house').onclick=()=>{
+  setMoving(false);
+  const placement=defaultPlacement(state.center);
+  state.house=[...placement.point];state.heading=placement.heading;state.placementAnchor=[...state.house];
+  recordHousePose();studyMap.focusHouse(true,SunfieldSurvey.covers(state.center));
+};
 el('zoom-in').onclick=()=>studyMap.zoomBy(1);el('zoom-out').onclick=()=>studyMap.zoomBy(-1);
 el('recenter').onclick=studyMap.fit;
 el('focus-house').onclick=()=>{closeSettings();studyMap.focusHouse();};

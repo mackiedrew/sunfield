@@ -9,7 +9,17 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
   function schedule(){if(!canvas.hidden&&!request)request=requestAnimationFrame(()=>{request=0;draw();});}
   function fit(){focus={x:0,y:0};zoom=1;schedule();}
   function zoomBy(factor){zoom=clamp(zoom*factor,.65,160);schedule();}
-  function focusHouse(){focus=survey.toLocal(state.house);zoom=30;schedule();}
+  function focusHouse(referenceView=false){
+    focus=survey.toLocal(state.house);zoom=30;
+    if(referenceView){
+      yaw=19.5;tilt=74;exaggeration=1;
+      document.getElementById('height-scale').value='1';
+      const w=canvas.parentElement.clientWidth||640,h=canvas.parentElement.clientHeight||600;
+      const base=Math.min(w*.91/1000,h*.63/(Math.sin(tilt*rad)*1000+100));
+      zoom=clamp(Math.min(w/124,h/136)/base,.65,160);
+    }
+    schedule();
+  }
   function focusEstate(detail=false){
     const w=canvas.parentElement.clientWidth||640,h=canvas.parentElement.clientHeight||600;
     tilt=detail?48:64;

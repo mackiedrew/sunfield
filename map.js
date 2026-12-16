@@ -298,13 +298,14 @@ function createStudyMap(state,hooks) {
     if(reliefCanvas.hidden)map.setZoom(map.getZoom()+direction,{animate:false});
     else relief.zoomBy(direction>0?1.5:1/1.5);
   }
-  function focusHouse(both=false){
+  function focusHouse(both=false,referenceView=false){
     if(both||reliefCanvas.hidden)map.setView(state.house,20,{animate:false});
-    if(both||!reliefCanvas.hidden)relief.focusHouse();
+    if(both||!reliefCanvas.hidden)relief.focusHouse(referenceView);
   }
   function focusEstate(detail=false){
     const h=map.getSize().y;
-    const corners=detail?[[-54,-20],[24,-20],[24,66],[-54,66]].map(p=>survey.toLatLng(...EstatePlan.world(p))):EstateSurvey.boundary;
+    const fieldBounds=[...EstatePlan.septic,...EstatePlan.goats,...EstatePlan.footprint(EstatePlan.stable),[24,-20],[24,66]];
+    const corners=detail?fieldBounds.map(p=>survey.toLatLng(...EstatePlan.world(p))):EstateSurvey.boundary;
     map.fitBounds(L.latLngBounds(corners),{
       paddingTopLeft:[26,Math.min(145,h*.20)],paddingBottomRight:[26,Math.min(185,h*.25)],maxZoom:19,animate:false
     });
