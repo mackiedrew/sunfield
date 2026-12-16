@@ -216,6 +216,7 @@
   el('layout-nav').onclick=open;el('mode-layout').onclick=open;el('layout-close').onclick=()=>dlg.close();dlg.addEventListener('close',halt);
   el('auto-place-house').onclick=()=>{stop();run(true);};
   if(location.hash==='#layouts')open();
+  else if(['#estate','#fields'].includes(location.hash)&&SunfieldSurvey.covers(state.center))studyMap.focusEstate(location.hash==='#fields');
   else if(location.hash==='#house-placement'){
     studyMap.focusHouse(true);
     mapStatus('House placement · '+state.heading+'° true · '+coordinates(state.house));

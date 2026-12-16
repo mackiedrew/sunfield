@@ -24,7 +24,7 @@ function renderWindowView(canvas,study,eye,selected,windows){
     WindowSight.traverse(grid,eye,dx,dy,2900,(i,left,right,ownRoof)=>{
       if(right<=near)return;
       const start=Math.max(near,left);
-      const raised=!grid.houseMask[i]&&grid.offset[i]>=3&&(grid.roof[i]?buildings&&!ownRoof:trees);
+      const raised=!grid.houseMask[i]&&grid.offset[i]>=3&&(grid.roof[i]?(grid.roof[i]===2||buildings)&&!ownRoof:trees);
       const z=grid.ground[i]+(raised?grid.offset[i]/4:0);
       const y0=horizon-focal*(z-eye.z)/start,y1=horizon-focal*(z-eye.z)/right;
       const top=Math.max(0,Math.ceil(Math.min(y0,y1)-.5));

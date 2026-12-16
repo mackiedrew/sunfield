@@ -27,7 +27,7 @@ function createDaylightKernel(s,h){
       if(v[2]>0&&height>highest+.15)return 'sky';
       if(!mask[cell]){
         if(height<=ground[cell]+.015)return 'ground';
-        if(offset[cell]>=3&&(roof[cell]?s.buildings:s.trees)&&height<=ground[cell]+offset[cell]/4)return 'surface';
+        if(offset[cell]>=3&&(roof[cell]===2||(roof[cell]?s.buildings:s.trees))&&height<=ground[cell]+offset[cell]/4)return 'surface';
       }
       const ax=tx<=ty,ay=ty<=tx;t=end;if(ax){x+=ix;tx+=dx;}if(ay){y+=iy;ty+=dy;}
     }

@@ -30,7 +30,7 @@ const SunfieldSurvey = (() => {
   }
   let ready=false,ground,offset,roof,color,top,kind,highest,cacheKey='',sunKey='';
   let housePoint,base,loadPromise,layerKey=null;
-  const houseCells=[];let houseMask;
+  const houseCells=[];let houseMask,estateRoofCells=[];
   const plan=document.createElement('canvas');plan.width=plan.height=width;
   const planContext=plan.getContext('2d'),planPixels=planContext.createImageData(width,width);
   const cover=document.createElement('canvas');cover.width=cover.height=width;
@@ -50,6 +50,7 @@ const SunfieldSurvey = (() => {
         ground[i]=((pixels[4*i]&127)*256+pixels[4*i+1])/10;
         roof[i]=pixels[4*i]>>7;offset[i]=pixels[4*i+2];
       }
+      estateRoofCells=EstatePlan.prepare(ground,offset,roof);
       ready=true;
     }).catch(e=>{loadPromise=null;throw e;});
     return loadPromise;
@@ -62,11 +63,13 @@ const SunfieldSurvey = (() => {
     const layers=Number(state.trees)+2*Number(state.buildings);
     if(layerKey!==layers){
       for(let i=0;i<top.length;i++){
-        const raised=(roof[i]?state.buildings:state.trees)&&offset[i]>=3;
+        const raised=roof[i]!==2&&(roof[i]?state.buildings:state.trees)&&offset[i]>=3;
         kind[i]=raised?(roof[i]?2:1):0;
         top[i]=ground[i]+(raised?offset[i]/4:0);
       }
-      display.rebuild(top,kind);layerKey=layers;
+      display.rebuild(top,kind);
+      for(const i of estateRoofCells){top[i]=ground[i]+offset[i]/4;kind[i]=4;}
+      layerKey=layers;
     }else{
       // Moving one building only changes the cells that held its old footprint.
       for(const cell of houseCells){top[cell.i]=cell.z;kind[cell.i]=cell.kind;}
@@ -142,9 +145,9 @@ const SunfieldSurvey = (() => {
     const i=index(x,y),k=kind[i],above=top[i]-ground[i];
     let light='Sun below horizon';
     if(sun.elevation>0){
-      if(k===2||k===3)light='Building footprint';
+      if(k>=2)light='Building footprint';
       else if(k===1)light='Canopy / surface shade';
-      else light=['Direct sun','Terrain shadow','Canopy / surface shadow','Building shadow','House shadow'][ray(x,y,ground[i])];
+      else light=['Direct sun','Terrain shadow','Canopy / surface shadow','Building shadow','House shadow','Barn / stable shadow'][ray(x,y,ground[i])];
     }
     return {light,elevation:ground[i],above,kind:k};
   }

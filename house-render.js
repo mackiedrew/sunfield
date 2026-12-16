@@ -27,7 +27,7 @@ function surfaceSunlight(face,trace){
 // Rasterize the same triangles used by the daylight and sightline intersection routines.
 // Projection returns screen coordinates and depth. A positive, larger depth is closer.
 function paintHouseMesh(buffer,depth,width,height,project,options={}){
-  const pixels=buffer.data,house=BlueprintHouse,light=options.light||[-.35,-.35,.86];
+  const pixels=buffer.data,house=options.model||BlueprintHouse,light=options.light||[-.35,-.35,.86];
   for(const f of house.faces){
     if(f.level==='BASE'&&!options.basement)continue;
     const verts=[project(f.a),project(f.b),project(f.c)];

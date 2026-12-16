@@ -10,6 +10,17 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
   function fit(){focus={x:0,y:0};zoom=1;schedule();}
   function zoomBy(factor){zoom=clamp(zoom*factor,.65,160);schedule();}
   function focusHouse(){focus=survey.toLocal(state.house);zoom=30;schedule();}
+  function focusEstate(detail=false){
+    const w=canvas.parentElement.clientWidth||640,h=canvas.parentElement.clientHeight||600;
+    tilt=detail?48:64;
+    const [ux,uy]=EstatePlan.world([1,0]);
+    yaw=Math.atan2(uy,ux)/rad-(detail?16:0);
+    const up=Math.sin(tilt*rad),baseScale=Math.min(w*.91/1000,h*.63/(up*1000+100));
+    const usableHeight=h-Math.min(200,h*.25)-Math.min(135,h*.20);
+    const fitScale=detail?Math.min((w-45)/98,usableHeight/(112*up)):Math.min((w-52)/216,usableHeight/(480*up));
+    zoom=clamp(fitScale/baseScale,.65,160);
+    const [x,y]=EstatePlan.world(detail?[-17,18]:[37,17]);focus={x,y};schedule();
+  }
   function pointAt(e){
     if(!projection)return null;
     const bounds=canvas.getBoundingClientRect();
@@ -96,6 +107,10 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
           const ink=contour?.82:1;
           r=(155+65*level)*ink;g=(181+39*level)*ink;b=(152+36*level)*ink;
         }
+        if(k===0){
+          texel[0]=r;texel[1]=g;texel[2]=b;
+          if(EstatePlan.groundColor(x,y,texel))[r,g,b]=texel;
+        }
         const diffuse=(sz-nx*sx-ny*sy)/Math.sqrt(1+nx*nx+ny*ny);
         const shade=state.shadows&&!night?survey.shadeAt(x,y):0;
         const light=night?.42:(.80+.34*Math.max(0,diffuse))*(1-.37*shade);
@@ -107,10 +122,12 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
       }
     }
     const pose=BlueprintHouse.pose(housePoint,state.heading,base);
-    const meshProject=vertex=>{
-      const [x,y,z]=pose.world(vertex),p=proj(x,y,z);
+    const worldProject=([x,y,z])=>{
+      const p=proj(x,y,z);
       return [p.x,p.y,-(si*x-co*y)*lift+(z-reference)*exaggeration*up];
     };
+    const meshProject=vertex=>worldProject(pose.world(vertex));
+    EstateMesh.paint(buffer,meshDepth,w,h,worldProject,scale,exaggeration,{night,light:[sx,sy,sz],picks});
     const sun=pose.dir([sx,sy,sz]),shadowState=[...state.house,state.heading,sx,sy,sz,state.trees,state.buildings,BlueprintHouse.revision].join(',');
     if(shadowKey!==shadowState){shadowKey=shadowState;faceShadows=new WeakMap();}
     let kernel;
@@ -130,6 +147,12 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
     ctx.putImageData(buffer,0,0);
     ctx.save();ctx.scale(density,density);
     const scaled=(x,y,z)=>{const p=proj(x,y,z);return {x:p.x/density,y:p.y/density};};
+    const estatePoint=(p,rise=0)=>{
+      const [x,y]=EstatePlan.world(p);
+      return scaled(x,y,ground[survey.index(x,y)]+rise+.15);
+    };
+    EstatePlan.drawBoundary(ctx,estatePoint,scale/density);
+    EstatePlan.drawLabels(ctx,estatePoint,scale/density,cssW,cssH,state.labels);
     const hp=scaled(housePoint.x,housePoint.y,base+8);
     const probe=survey.toLocal(state.probe);
     if(!state.privacy&&Math.hypot(probe.x,probe.y)<=500){
@@ -241,5 +264,5 @@ function createReliefView(canvas,state,onPick,inPlacementMode,onPose){
   document.getElementById('tilt').oninput=e=>{tilt=Number(e.target.value);schedule();};
   document.getElementById('height-scale').onchange=e=>{exaggeration=Number(e.target.value);schedule();};
   new ResizeObserver(schedule).observe(canvas);
-  return {draw,schedule,zoomBy,fit,focusHouse,cancelDrag};
+  return {draw,schedule,zoomBy,fit,focusHouse,focusEstate,cancelDrag};
 }

@@ -32,7 +32,7 @@ const WindowSight = (() => {
       if(ground>=beam){hard='Terrain';return false;}
       if(grid.houseMask?.[i]||grid.offset[i]<3||ground+grid.offset[i]/4<beam)return;
       if(grid.roof[i]){
-        if(buildings&&!ownRoof){hard='Building';return false;}
+        if((grid.roof[i]===2||buildings)&&!ownRoof){hard='Building';return false;}
       }else if(trees)vegetation=true;
     });
     return hard||(vegetation?'Canopy':'Clear');

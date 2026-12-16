@@ -35,3 +35,5 @@ dialog.privacy-dialog{width:min(740px,94vw);max-height:min(88dvh,950px);overflow
 #house-turn{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#263e32;cursor:grab}
 #house-turn span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd484;border:2px solid #314638;box-shadow:0 1px 4px #182c2c55;font:700 21px/1 'Segoe UI Symbol','Segoe UI',sans-serif}
 #house-turn:active{cursor:grabbing}
+
+.map-controls #estate-views button{font:600 11px/1 system-ui;letter-spacing:0;padding:0 3px}

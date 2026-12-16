@@ -238,6 +238,7 @@ function createStudyMap(state,hooks) {
   function draw(){
     if(!state.sun)return;
     const atSite=survey.covers(state.center),hasSurvey=atSite&&survey.ready(),is3D=hasSurvey&&prefer3D;
+    document.getElementById('estate-views').hidden=!atSite;
     const show3D=document.getElementById('view-relief');
     document.getElementById('camera-modes').hidden=!is3D;
     show3D.disabled=!hasSurvey;show3D.title=atSite?'Orbit the lidar survey':'3D survey covers the original house site';
@@ -273,6 +274,7 @@ function createStudyMap(state,hooks) {
     drawBase(ts,w,h,mpp,photo);drawTerrain(photo,g,covered);
     const house=houseShape(mpp),point=screen(state.probe);
     const result=drawBuildings(ts,w,h,mpp,ratio,house,point,photo);
+    if(atSite)EstatePlan.paintPlan(ctx,p=>screen(survey.toLatLng(...EstatePlan.world(p))),mpp,w,h,state.labels);
     labels(ts,w,h,photo);
     if(state.sun.elevation<=0){ctx.fillStyle='#24345177';ctx.fillRect(0,0,w,h);}
     annotations(screen(state.center),500/mpp,house,point,mpp,w,h,photo);
@@ -300,5 +302,15 @@ function createStudyMap(state,hooks) {
     if(both||reliefCanvas.hidden)map.setView(state.house,20,{animate:false});
     if(both||!reliefCanvas.hidden)relief.focusHouse();
   }
-  return {map,schedule,fit,zoomBy,focusHouse,moveMarker:()=>{marker.setLatLng(state.house);schedule();}};
+  function focusEstate(detail=false){
+    const h=map.getSize().y;
+    const corners=detail?[[-54,-20],[24,-20],[24,66],[-54,66]].map(p=>survey.toLatLng(...EstatePlan.world(p))):EstateSurvey.boundary;
+    map.fitBounds(L.latLngBounds(corners),{
+      paddingTopLeft:[26,Math.min(145,h*.20)],paddingBottomRight:[26,Math.min(185,h*.25)],maxZoom:19,animate:false
+    });
+    relief.focusEstate(detail);schedule();
+  }
+  document.getElementById('estate-focus').onclick=()=>focusEstate();
+  document.getElementById('fields-focus').onclick=()=>focusEstate(true);
+  return {map,schedule,fit,zoomBy,focusHouse,focusEstate,moveMarker:()=>{marker.setLatLng(state.house);schedule();}};
 }
