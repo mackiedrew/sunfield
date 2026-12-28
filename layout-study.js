@@ -220,8 +220,5 @@
     studyMap.focusHouse(true);
     mapStatus('House placement · '+state.heading+'° true · '+coordinates(state.house));
   }
-  else if(!location.hash&&SunfieldSurvey.covers(state.center)){
-    if(state.placementDone)studyMap.focusHouse(true);
-    else run(true);
-  }
+  else if(!location.hash&&!state.placementDone&&SunfieldSurvey.covers(state.center))run(true);
 })();

@@ -22,8 +22,7 @@ function icon(node,name){node.innerHTML='<svg viewBox="0 0 24 24" fill="none" st
 document.querySelectorAll('[data-icon]').forEach(n=>icon(n,n.dataset.icon));
 const state={center:[...HOME],house:[...HOME],probe:[HOME[0],HOME[1]+.00125],name:'House site',heading:0,trees:true,buildings:true,shadows:true,direction:true,labels:true,aerial:true,sun:null,zone:'America/Toronto',minute:810,date:null};
 let hasLayoutBearing=false;
-// A new visitor starts at the shared site pin with the road-facing bearing.
-state.placementDone=true;
+state.placementDone=false;
 const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=85&&Math.abs(p[1])<=180;
 function remember(){try{localStorage.setItem('sunfield-study-v1',JSON.stringify({placementRevision:2,layoutBearingSet:true,placementAnchor:state.placementAnchor,placementDone:state.placementDone,center:state.center,house:state.house,probe:state.probe,heading:state.heading,date:state.date,minute:state.minute,name:state.name}));}catch{}}
 try{
